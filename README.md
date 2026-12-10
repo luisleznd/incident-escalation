@@ -39,4 +39,32 @@ These are explicit example targets for this proof of concept, not a claim about 
 
 The implementation is published in separate process, worker and scenario branches, each merged with a real merge commit. The initial scaffold was pushed before implementation began.
 
+## Three Java workers
+
+| Job type | Java handler | Work |
+| --- | --- | --- |
+| `classify` | `ClassifyWorker` | Validate alert, read rule table, compute absolute deadlines |
+| `on-call` | `OnCallWorker` | Assign L1 or add L2, selected by the BPMN `action` header |
+| `incident-actions` | `IncidentActionsWorker` | Record stakeholder notification or compute metrics and write report |
+
+One JVM registers exactly three job workers. Tasks retry three times with a five-second backoff; exhausted retries create a visible Camunda incident. JSON writes use atomic replacement and deterministic names containing the incident ID and process-instance key. A plain end event follows the report job, so a failed write cannot finish the main process.
+
+## Build and connect
+
+Use JDK 21+ and Maven 3.9+. The pinned Camunda Java client is 8.10.13. Use a compatible Camunda 8 SaaS cluster (8.10 for the live demo); this project does not start a local engine.
+
+```powershell
+mvn -B verify
+Copy-Item .env.example .env
+```
+
+Populate the four `CAMUNDA_*` values in the ignored `.env` file. This is the hosted service's machine authentication, not an application login feature. No credentials are committed. The scenario script will load `.env`; for direct Java commands, set the same names in the process environment first.
+
+```powershell
+java -jar target/incident-escalation-0.1.0-SNAPSHOT.jar deploy
+java -jar target/incident-escalation-0.1.0-SNAPSHOT.jar workers
+```
+
+Run from the repository root so the JSON configuration is found. Keep the worker process running while scenarios execute. Local verification covers the official Camunda BPMN parser, timer placement, ownership preservation, deadline arithmetic, missing acknowledgement, timestamp anomalies and repeated report writes. These checks do not claim a successful SaaS execution.
+
 Live SaaS deployment and the 90-second Operate recording require a configured Camunda SaaS cluster.
