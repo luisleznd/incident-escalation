@@ -1,0 +1,5 @@
+* text=auto
+*.sh text eol=lf
+*.bpmn text eol=lf
+*.json text eol=lf
+*.java text eol=lf

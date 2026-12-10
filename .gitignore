@@ -1,0 +1,13 @@
+target/
+.tools/
+.env
+.env.*
+!.env.example
+*.local.properties
+reports/
+runtime/
+*.log
+.idea/
+.vscode/
+*.mp4
+*.webm
