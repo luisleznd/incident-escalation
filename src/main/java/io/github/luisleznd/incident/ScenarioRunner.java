@@ -5,7 +5,7 @@ import java.nio.file.*;
 import java.time.*;
 import java.util.*;
 
-/** Real SaaS commands, real engine timers. No simulated token animation. */
+/** Real Camunda 8 commands and engine timers. */
 public final class ScenarioRunner {
     private ScenarioRunner() {}
 
@@ -26,7 +26,7 @@ public final class ScenarioRunner {
                         "reported_at", reported.toString(), "profile", "demo")).send().join();
         long instanceKey = instance.getProcessInstanceKey();
         System.out.printf("%s ALERT %s instance=%s reported_at=%s%n", scenario.toUpperCase(Locale.ROOT), id, instanceKey, reported);
-        System.out.println("Open this process instance in SaaS Operate; both message waits should be active.");
+        System.out.println("Open this process instance in Operate; both message waits should be active.");
         // Schedule against the original alert, so client latency never adds a fresh SLA budget.
         waitUntil(reported.plusSeconds(scenario.equals("happy") ? 5 : 18));
         publish(client, id, "incident.ack", "acknowledged_at");

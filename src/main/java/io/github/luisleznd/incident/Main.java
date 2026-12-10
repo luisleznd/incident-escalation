@@ -18,7 +18,7 @@ public final class Main {
         if (!scenario && !(args.length == 1 && java.util.Set.of("deploy", "workers").contains(args[0]))) {
             throw new IllegalArgumentException("Usage: deploy | workers | scenario happy|breach|both");
         }
-        try (CamundaClient client = Saas.connect()) {
+        try (CamundaClient client = ClientFactory.connect()) {
             client.newTopologyRequest().send().join();
             if (scenario) {
                 ScenarioRunner.run(client, args[1]);
@@ -26,7 +26,7 @@ public final class Main {
             }
             if (args[0].equals("deploy")) {
                 var deployed = client.newDeployResourceCommand().addResourceFromClasspath("incident-escalation.bpmn").send().join();
-                System.out.println("Deployed incident-escalation to Camunda 8 SaaS; deployment=" + deployed.getKey());
+                System.out.println("Deployed incident-escalation to Camunda 8; deployment=" + deployed.getKey());
                 return;
             }
             Policy policy = new Policy(Path.of(System.getenv().getOrDefault("INCIDENT_CONFIG_DIR", "config")));

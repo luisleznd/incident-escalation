@@ -1,0 +1,32 @@
+# Non-production Camunda 8.10 lightweight configuration, based on the official
+# camunda-distributions Docker Compose H2 example. Private network access only.
+management.endpoint.health.probes.enabled: true
+camunda:
+  system:
+    cpu-thread-count: "2"
+    io-thread-count: "2"
+  security:
+    authentication:
+      method: basic
+      unprotectedApi: true
+    authorizations:
+      enabled: false
+    initialization:
+      users:
+        - username: demo
+          password: demo
+          name: Demo User
+          email: demo@example.invalid
+      defaultRoles.admin.users:
+        - demo
+  data:
+    secondary-storage:
+      type: rdbms
+      rdbms:
+        url: jdbc:h2:file:./camunda-data/h2db
+        username: sa
+        password:
+        flushInterval: PT0.5S
+        queueSize: 1000
+  mcp:
+    enabled: false

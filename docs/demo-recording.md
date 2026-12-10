@@ -1,39 +1,40 @@
-# 90-second SaaS screen capture
+# 90-second live Operate demo
 
-## Current evidence status
+**[Watch or download the demo](https://github.com/luisleznd/incident-escalation/releases/download/v0.1.0/incident-escalation-demo.mp4)** · [Release](https://github.com/luisleznd/incident-escalation/releases/tag/v0.1.0)
 
-The Java build and local tests are verified. **A live SaaS run and screen recording have not been completed.** A Camunda SaaS account/cluster and local API client configuration are required. This page is a capture plan, not a substitute video or a claim that simulated animation came from Camunda.
+The clip shows real Camunda 8.10.13 execution on a private VPS using Docker Compose. SaaS trial-cluster provisioning was declined for this personal project, so the runtime was changed to Self-Managed with the user's approval. This is a non-production proof of concept.
 
-## Prepare
+## Verified results
 
-1. Create a development cluster in Camunda 8 SaaS Console. Use Camunda 8.10 to match the pinned client. A free trial is sufficient if the account offers it; this project does not purchase a plan.
-2. Create a cluster API client with deployment, process-instance creation and message publishing/worker permissions. Store its values in the ignored `.env` file using `.env.example`. Do not film the client secret or the Console credential page.
-3. Run `mvn -B verify`, then `./scripts/run-scenario.ps1 deploy`.
-4. In one terminal, run `./scripts/run-scenario.ps1 workers`.
-5. Open the `incident-escalation` process in **SaaS Operate** and fit the expanded subprocess to the canvas. Use the latest-instance list to select each new instance. Keep the diagram and instance variables visible at a readable scale. Close unrelated tabs and notifications before capturing.
-6. In a second terminal, prepare `./scripts/run-scenario.ps1 both`. The runner prints each instance key immediately after starting it and validates the resulting local reports. Its messages carry a five-minute TTL.
+| Scenario | Incident | Process instance | TTA | Restoration | Owners | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Happy | `INC-happy-4ba390f9` | `2251799813685689` | 5.000s | 13.999s | 1 | Both targets met; neither timer route fired |
+| Breach | `INC-breach-a8e4a9eb` | `2251799813685757` | 18.000s | 39.999s | 2 | Both timer routes fired; notification recorded |
 
-## Shot timing
+The source artifacts are the [happy report](evidence/happy-report.json), [breach report](evidence/breach-report.json) and [stakeholder notification](evidence/stakeholder-notification.json). All data is synthetic. Notification means a durable JSON/log entry addressed to the sample roster, not an actual email or page.
 
-| Clip time | Screen/action | Point to demonstrate |
-| --- | --- | --- |
-| 0–10s | Full diagram; point to both boundary timers | Two deadlines share `reported_at`; resolution and acknowledgement monitored in parallel |
-| 10–27s | Start `both`; select the happy instance | Acknowledge at ~5s, resolve at ~14s; direct routes complete |
-| 27–40s | Select breach instance as it starts | Both receives active; initial acknowledgement wait canceled at ~10s |
-| 40–52s | Keep breach instance selected | `escalate to L2` completes; `owners` now contains L1 and L2; late acknowledgement at ~18s |
-| 52–70s | Watch restoration route | MTTR timer fires at ~30s; stakeholder notification completes; late resolution wait stays active |
-| 70–80s | Resolution at ~40s; report job and end complete | Diagram history shows both escalation routes; process is completed |
-| 80–90s | Compare the two actual JSON reports | Happy: one owner, targets met. Breach: two owners, both timers fired, reason and notification file |
+## What to watch
 
-SaaS indexing and UI refresh latency can shift these shots. Rehearse once and then capture a clean take. Keep real timestamps and timer behavior; trim pauses between shots if necessary, but do not speed up, invent or overlay fake process-token states. Operate may show the completed path after a refresh rather than animate every fast service task in real time. The visible evidence must remain actual engine state.
+* The acknowledgement and restoration waits run in parallel.
+* The happy route accepts acknowledgement and resolution within the 10-second / 30-second demo targets.
+* The acknowledgement boundary timer cancels its first wait and adds L2 while retaining L1.
+* The restoration boundary timer records a stakeholder notification, then continues waiting for resolution.
+* Resolution completes monitoring; the report worker computes metrics and writes JSON before the outer end event.
 
-## Capture and verify
+Both absolute deadlines derive from `reported_at`. Adding L2 or receiving a late acknowledgement does not reset either target. The [timer decision record](timer-decisions.md) explains the policy and race conditions.
 
-On Windows, an installed FFmpeg can record only the Operate browser window for 90 seconds (replace the window title with its current exact title):
+## Capture method
 
-```powershell
-ffmpeg -f gdigrab -framerate 30 -i 'title=EXACT OPERATE WINDOW TITLE' -t 90 -an -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -movflags +faststart runtime/incident-escalation-demo.mp4
-ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1 runtime/incident-escalation-demo.mp4
-```
+Native Operate viewport frames were captured during the real executions on December 10, 2026. The edited clip removes two navigation/loading intervals, adds explanatory captions and holds the final comparison on screen. Frames were sampled at roughly 1–2 per second and encoded into a 30 fps MP4. The camera view is cropped to emphasize the diagram; process states and colors come from Operate.
 
-Review the beginning, both timer firings, the two resolution paths and the final reports. Confirm no credentials or unrelated personal content is visible. Publish the finished clip as a GitHub Release asset and link it prominently near the top of the README. Video binaries are ignored by Git. Preserve the full reports and worker log locally as evidence; publish only the synthetic demo reports after checking them.
+Operate's polling and indexing can lag the engine. The reports retain the actual UTC alert, acknowledgement and resolution timestamps and are the source for precise durations. The video is a 90-second walkthrough, rather than a performance benchmark.
+
+## Reproduce
+
+1. Follow the [VPS deployment guide](vps-deployment.md), start the engine and three workers, and open the SSH tunnel.
+2. Open [Operate](http://127.0.0.1:18088/operate), sign in with the evaluation `demo` / `demo` account, and dismiss its introduction.
+3. Run `./scripts/run-scenario.ps1 both -VpsHost root@YOUR_VPS`.
+4. Open each process-instance key printed by the runner. Watch the active waits and completed paths.
+5. Inspect the new JSON artifacts under `/srv/incident-escalation/reports` and confirm both `PASS` lines.
+
+The runner uses real messages with a five-minute TTL and unique incident IDs for every run. Select the `demo` policy to shorten the wait; the BPMN is identical to the standard policy.

@@ -1,0 +1,5 @@
+{
+  "incident_id" : "INC-breach-a8e4a9eb",
+  "recipients" : [ "payments-stakeholders@example.invalid" ],
+  "reason" : "No incident.resolved correlated by 2026-12-10T10:00:20.265723510Z; MTTR target PT30S expired; incident remains open"
+}
