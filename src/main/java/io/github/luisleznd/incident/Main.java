@@ -9,11 +9,21 @@ import java.util.concurrent.CountDownLatch;
 public final class Main {
     private Main() {}
     public static void main(String[] args) throws Exception {
-        if (args.length != 1 || !(args[0].equals("deploy") || args[0].equals("workers"))) {
-            throw new IllegalArgumentException("Usage: java -jar target/incident-escalation-0.1.0-SNAPSHOT.jar deploy|workers");
+        if (args.length == 1 && (args[0].equals("help") || args[0].equals("--help"))) {
+            System.out.println("Usage: java -jar target/incident-escalation-0.1.0-SNAPSHOT.jar deploy|workers|scenario happy|breach|both");
+            return;
+        }
+        boolean scenario = args.length == 2 && args[0].equals("scenario")
+                && java.util.Set.of("happy", "breach", "both").contains(args[1]);
+        if (!scenario && !(args.length == 1 && java.util.Set.of("deploy", "workers").contains(args[0]))) {
+            throw new IllegalArgumentException("Usage: deploy | workers | scenario happy|breach|both");
         }
         try (CamundaClient client = Saas.connect()) {
             client.newTopologyRequest().send().join();
+            if (scenario) {
+                ScenarioRunner.run(client, args[1]);
+                return;
+            }
             if (args[0].equals("deploy")) {
                 var deployed = client.newDeployResourceCommand().addResourceFromClasspath("incident-escalation.bpmn").send().join();
                 System.out.println("Deployed incident-escalation to Camunda 8 SaaS; deployment=" + deployed.getKey());
