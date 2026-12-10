@@ -1,0 +1,12 @@
+{
+  "payments": {
+    "primary": "payments-l1@example.invalid",
+    "secondary": "payments-l2@example.invalid",
+    "stakeholders": ["payments-stakeholders@example.invalid"]
+  },
+  "checkout": {
+    "primary": "checkout-l1@example.invalid",
+    "secondary": "checkout-l2@example.invalid",
+    "stakeholders": ["checkout-stakeholders@example.invalid"]
+  }
+}

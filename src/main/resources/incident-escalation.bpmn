@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Incident" targetNamespace="https://github.com/luisleznd/incident-escalation" exporter="incident-escalation" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.10.0">
+  <bpmn:message id="Message_Ack" name="incident.ack"><bpmn:extensionElements><zeebe:subscription correlationKey="=incident_id" /></bpmn:extensionElements></bpmn:message>
+  <bpmn:message id="Message_Resolved" name="incident.resolved"><bpmn:extensionElements><zeebe:subscription correlationKey="=incident_id" /></bpmn:extensionElements></bpmn:message>
+  <bpmn:process id="incident-escalation" name="incident-escalation" isExecutable="true">
+    <bpmn:startEvent id="AlertReceived" name="alert received" ></bpmn:startEvent>
+    <bpmn:serviceTask id="Classify" name="classify" ><bpmn:extensionElements><zeebe:taskDefinition type="classify" retries="3" /></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:serviceTask id="AssignOnCall" name="assign on-call" ><bpmn:extensionElements><zeebe:taskDefinition type="on-call" retries="3" /><zeebe:taskHeaders><zeebe:header key="action" value="assign" /></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:subProcess id="MonitorIncident" name="Monitor acknowledgement and restoration">
+    <bpmn:startEvent id="MonitoringStarted" name="" ></bpmn:startEvent>
+    <bpmn:parallelGateway id="MonitorBoth" name="" ></bpmn:parallelGateway>
+    <bpmn:receiveTask id="WaitAck" name="Wait for incident.ack" messageRef="Message_Ack"></bpmn:receiveTask>
+    <bpmn:boundaryEvent id="AckDeadline" name="Acknowledgement target" attachedToRef="WaitAck" cancelActivity="true"><bpmn:timerEventDefinition><bpmn:timeDate>=date and time(ack_deadline)</bpmn:timeDate></bpmn:timerEventDefinition></bpmn:boundaryEvent>
+    <bpmn:serviceTask id="EscalateL2" name="escalate to L2" ><bpmn:extensionElements><zeebe:taskDefinition type="on-call" retries="3" /><zeebe:taskHeaders><zeebe:header key="action" value="escalate" /></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:receiveTask id="WaitLateAck" name="Wait for late incident.ack" messageRef="Message_Ack"></bpmn:receiveTask>
+    <bpmn:endEvent id="AckRecorded" name="Acknowledged" ></bpmn:endEvent>
+    <bpmn:receiveTask id="WaitResolve" name="Wait for incident.resolved" messageRef="Message_Resolved"></bpmn:receiveTask>
+    <bpmn:boundaryEvent id="RestoreDeadline" name="MTTR target" attachedToRef="WaitResolve" cancelActivity="true"><bpmn:timerEventDefinition><bpmn:timeDate>=date and time(restore_deadline)</bpmn:timeDate></bpmn:timerEventDefinition></bpmn:boundaryEvent>
+    <bpmn:serviceTask id="NotifyStakeholders" name="notify stakeholders" ><bpmn:extensionElements><zeebe:taskDefinition type="incident-actions" retries="3" /><zeebe:taskHeaders><zeebe:header key="action" value="notify" /></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:receiveTask id="WaitLateResolve" name="Wait for late incident.resolved" messageRef="Message_Resolved"></bpmn:receiveTask>
+    <bpmn:endEvent id="Restored" name="Restored; stop monitoring" ><bpmn:terminateEventDefinition /></bpmn:endEvent>
+    <bpmn:sequenceFlow id="S1" sourceRef="MonitoringStarted" targetRef="MonitorBoth" />
+    <bpmn:sequenceFlow id="S2" sourceRef="MonitorBoth" targetRef="WaitAck" />
+    <bpmn:sequenceFlow id="S3" sourceRef="MonitorBoth" targetRef="WaitResolve" />
+    <bpmn:sequenceFlow id="S4" sourceRef="WaitAck" targetRef="AckRecorded" />
+    <bpmn:sequenceFlow id="S5" sourceRef="AckDeadline" targetRef="EscalateL2" />
+    <bpmn:sequenceFlow id="S6" sourceRef="EscalateL2" targetRef="WaitLateAck" />
+    <bpmn:sequenceFlow id="S7" sourceRef="WaitLateAck" targetRef="AckRecorded" />
+    <bpmn:sequenceFlow id="S8" sourceRef="WaitResolve" targetRef="Restored" />
+    <bpmn:sequenceFlow id="S9" sourceRef="RestoreDeadline" targetRef="NotifyStakeholders" />
+    <bpmn:sequenceFlow id="S10" sourceRef="NotifyStakeholders" targetRef="WaitLateResolve" />
+    <bpmn:sequenceFlow id="S11" sourceRef="WaitLateResolve" targetRef="Restored" />
+    </bpmn:subProcess>
+    <bpmn:serviceTask id="WriteReport" name="compute metrics and write JSON" ><bpmn:extensionElements><zeebe:taskDefinition type="incident-actions" retries="3" /><zeebe:taskHeaders><zeebe:header key="action" value="report" /></zeebe:taskHeaders></bpmn:extensionElements></bpmn:serviceTask>
+    <bpmn:endEvent id="ReportWritten" name="Report written" ></bpmn:endEvent>
+    <bpmn:sequenceFlow id="F1" sourceRef="AlertReceived" targetRef="Classify" />
+    <bpmn:sequenceFlow id="F2" sourceRef="Classify" targetRef="AssignOnCall" />
+    <bpmn:sequenceFlow id="F3" sourceRef="AssignOnCall" targetRef="MonitorIncident" />
+    <bpmn:sequenceFlow id="F4" sourceRef="MonitorIncident" targetRef="WriteReport" />
+    <bpmn:sequenceFlow id="F5" sourceRef="WriteReport" targetRef="ReportWritten" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_Incident"><bpmndi:BPMNPlane id="Plane_Incident" bpmnElement="incident-escalation">
+    <bpmndi:BPMNShape id="AlertReceived_di" bpmnElement="AlertReceived"><dc:Bounds x="50" y="342" width="36" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Classify_di" bpmnElement="Classify"><dc:Bounds x="125" y="320" width="110" height="80" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="AssignOnCall_di" bpmnElement="AssignOnCall"><dc:Bounds x="275" y="320" width="120" height="80" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="MonitorIncident_di" bpmnElement="MonitorIncident" isExpanded="true"><dc:Bounds x="440" y="90" width="1080" height="590" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="MonitoringStarted_di" bpmnElement="MonitoringStarted"><dc:Bounds x="470" y="342" width="36" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="MonitorBoth_di" bpmnElement="MonitorBoth"><dc:Bounds x="540" y="335" width="50" height="50" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="WaitAck_di" bpmnElement="WaitAck"><dc:Bounds x="635" y="180" width="155" height="80" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="AckDeadline_di" bpmnElement="AckDeadline"><dc:Bounds x="697" y="242" width="36" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="EscalateL2_di" bpmnElement="EscalateL2"><dc:Bounds x="830" y="310" width="140" height="80" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="WaitLateAck_di" bpmnElement="WaitLateAck"><dc:Bounds x="1010" y="310" width="165" height="80" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="AckRecorded_di" bpmnElement="AckRecorded"><dc:Bounds x="1230" y="202" width="36" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="WaitResolve_di" bpmnElement="WaitResolve"><dc:Bounds x="635" y="480" width="155" height="80" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="RestoreDeadline_di" bpmnElement="RestoreDeadline"><dc:Bounds x="697" y="542" width="36" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="NotifyStakeholders_di" bpmnElement="NotifyStakeholders"><dc:Bounds x="830" y="570" width="140" height="80" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="WaitLateResolve_di" bpmnElement="WaitLateResolve"><dc:Bounds x="1010" y="570" width="165" height="80" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="Restored_di" bpmnElement="Restored"><dc:Bounds x="1410" y="502" width="36" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="WriteReport_di" bpmnElement="WriteReport"><dc:Bounds x="1570" y="320" width="155" height="80" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNShape id="ReportWritten_di" bpmnElement="ReportWritten"><dc:Bounds x="1780" y="342" width="36" height="36" /></bpmndi:BPMNShape>
+    <bpmndi:BPMNEdge id="F1_di" bpmnElement="F1"><di:waypoint x="86" y="360" /><di:waypoint x="125" y="360" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="F2_di" bpmnElement="F2"><di:waypoint x="235" y="360" /><di:waypoint x="275" y="360" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="F3_di" bpmnElement="F3"><di:waypoint x="395" y="360" /><di:waypoint x="440" y="360" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="F4_di" bpmnElement="F4"><di:waypoint x="1520" y="360" /><di:waypoint x="1570" y="360" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="F5_di" bpmnElement="F5"><di:waypoint x="1725" y="360" /><di:waypoint x="1780" y="360" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="S1_di" bpmnElement="S1"><di:waypoint x="506" y="360" /><di:waypoint x="540" y="360" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="S2_di" bpmnElement="S2"><di:waypoint x="565" y="335" /><di:waypoint x="565" y="220" /><di:waypoint x="635" y="220" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="S3_di" bpmnElement="S3"><di:waypoint x="565" y="385" /><di:waypoint x="565" y="520" /><di:waypoint x="635" y="520" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="S4_di" bpmnElement="S4"><di:waypoint x="790" y="220" /><di:waypoint x="1230" y="220" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="S5_di" bpmnElement="S5"><di:waypoint x="715" y="278" /><di:waypoint x="715" y="350" /><di:waypoint x="830" y="350" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="S6_di" bpmnElement="S6"><di:waypoint x="970" y="350" /><di:waypoint x="1010" y="350" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="S7_di" bpmnElement="S7"><di:waypoint x="1175" y="350" /><di:waypoint x="1248" y="350" /><di:waypoint x="1248" y="238" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="S8_di" bpmnElement="S8"><di:waypoint x="790" y="520" /><di:waypoint x="1410" y="520" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="S9_di" bpmnElement="S9"><di:waypoint x="715" y="578" /><di:waypoint x="715" y="610" /><di:waypoint x="830" y="610" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="S10_di" bpmnElement="S10"><di:waypoint x="970" y="610" /><di:waypoint x="1010" y="610" /></bpmndi:BPMNEdge>
+    <bpmndi:BPMNEdge id="S11_di" bpmnElement="S11"><di:waypoint x="1175" y="610" /><di:waypoint x="1428" y="610" /><di:waypoint x="1428" y="538" /></bpmndi:BPMNEdge>
+  </bpmndi:BPMNPlane></bpmndi:BPMNDiagram>
+</bpmn:definitions>

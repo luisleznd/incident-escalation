@@ -1,0 +1,12 @@
+{
+  "standard": {
+    "SEV1": { "acknowledge": "PT5M", "restore": "PT1H" },
+    "SEV2": { "acknowledge": "PT15M", "restore": "PT4H" },
+    "SEV3": { "acknowledge": "PT1H", "restore": "PT24H" }
+  },
+  "demo": {
+    "SEV1": { "acknowledge": "PT10S", "restore": "PT30S" },
+    "SEV2": { "acknowledge": "PT15S", "restore": "PT45S" },
+    "SEV3": { "acknowledge": "PT20S", "restore": "PT60S" }
+  }
+}
