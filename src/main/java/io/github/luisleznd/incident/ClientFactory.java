@@ -7,7 +7,7 @@ import java.net.URI;
 public final class ClientFactory {
     private ClientFactory() {}
     public static CamundaClient connect() {
-        String mode = System.getenv().getOrDefault("CAMUNDA_MODE", "saas");
+        String mode = System.getenv().getOrDefault("CAMUNDA_MODE", "self-managed");
         if (mode.equals("self-managed")) {
             return CamundaClient.newClientBuilder()
                     .restAddress(URI.create(required("CAMUNDA_REST_ADDRESS")))
