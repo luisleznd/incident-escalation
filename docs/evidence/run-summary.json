@@ -1,0 +1,76 @@
+{
+  "engine_version": "8.10.13",
+  "hosting": "self-managed VPS / Docker Compose",
+  "video": {
+    "duration_seconds": 90,
+    "width": 1600,
+    "height": 900,
+    "sha256": "544b94eb315b9ac5e50b92f3105dbb4aac64ecb8b4c653cb13a503d4ff173373",
+    "source": "native Operate viewport captures with edited loading intervals and explanatory captions"
+  },
+  "happy": {
+    "schema_version": 1,
+    "process_id": "incident-escalation",
+    "process_instance_key": "2251799813685689",
+    "incident_id": "INC-happy-4ba390f9",
+    "service": "payments",
+    "severity": "SEV1",
+    "profile": "demo",
+    "reported_at": "2026-12-10T09:59:33.187238568Z",
+    "acknowledged_at": "2026-12-10T09:59:38.187249956Z",
+    "resolved_at": "2026-12-10T09:59:47.186833864Z",
+    "ack_target": "PT10S",
+    "mttr_target": "PT30S",
+    "ack_deadline": "2026-12-10T09:59:43.187238568Z",
+    "restore_deadline": "2026-12-10T10:00:03.187238568Z",
+    "owners": [
+      "payments-l1@example.invalid"
+    ],
+    "stakeholders": [
+      "payments-stakeholders@example.invalid"
+    ],
+    "ack_timer_fired": false,
+    "mttr_timer_fired": false,
+    "escalation_reason": null,
+    "notification_file": null,
+    "time_to_acknowledge_seconds": 5.0,
+    "mttr_seconds": 13.999,
+    "ack_target_met": true,
+    "mttr_target_met": true,
+    "timestamp_anomaly": null,
+    "status": "resolved"
+  },
+  "breach": {
+    "schema_version": 1,
+    "process_id": "incident-escalation",
+    "process_instance_key": "2251799813685757",
+    "incident_id": "INC-breach-a8e4a9eb",
+    "service": "payments",
+    "severity": "SEV1",
+    "profile": "demo",
+    "reported_at": "2026-12-10T09:59:50.265723510Z",
+    "acknowledged_at": "2026-12-10T10:00:08.265947679Z",
+    "resolved_at": "2026-12-10T10:00:30.265210089Z",
+    "ack_target": "PT10S",
+    "mttr_target": "PT30S",
+    "ack_deadline": "2026-12-10T10:00:00.265723510Z",
+    "restore_deadline": "2026-12-10T10:00:20.265723510Z",
+    "owners": [
+      "payments-l1@example.invalid",
+      "payments-l2@example.invalid"
+    ],
+    "stakeholders": [
+      "payments-stakeholders@example.invalid"
+    ],
+    "ack_timer_fired": true,
+    "mttr_timer_fired": true,
+    "escalation_reason": "No incident.ack correlated by 2026-12-10T10:00:00.265723510Z; acknowledgement target PT10S expired; L2 added, L1 retained",
+    "notification_file": "reports/notifications/INC-breach-a8e4a9eb--2251799813685757.json",
+    "time_to_acknowledge_seconds": 18.0,
+    "mttr_seconds": 39.999,
+    "ack_target_met": false,
+    "mttr_target_met": false,
+    "timestamp_anomaly": null,
+    "status": "resolved"
+  }
+}

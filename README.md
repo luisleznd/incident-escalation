@@ -1,12 +1,14 @@
 # incident-escalation
 
-Camunda 8 **SaaS** proof of concept. One executable BPMN file, three Java job workers, a JSON rule table, a static on-call roster and repeatable happy/breach scenarios. Process ID and name: `incident-escalation`. No Camunda 7 engine or external-task API.
+Camunda 8 **Self-Managed, hosted on a VPS with Docker Compose**, proof of concept. One executable BPMN file, three Java job workers, a JSON rule table, a static on-call roster and repeatable happy/breach scenarios. Process ID and name: `incident-escalation`. No Camunda 7 engine or external-task API.
 
-**Demo evidence:** [90-second capture plan and current status](docs/demo-recording.md). The live SaaS run and clip are pending account/cluster setup; no simulated recording is presented as engine execution.
+**Watch the [90-second live Operate demo](https://github.com/luisleznd/incident-escalation/releases/download/v0.1.0/incident-escalation-demo.mp4).** Both scenarios passed against Camunda 8.10.13 on the VPS. [Recording details and evidence](docs/demo-recording.md).
+
+[![Watch the 90-second Operate demo](docs/demo-preview.png)](https://github.com/luisleznd/incident-escalation/releases/tag/v0.1.0)
 
 This repository is public from its first commit. The implementation is delivered through separate process, worker, and scenario branches with merge commits.
 
-Proof of concept only. No frontend, application login, production paging, or database. Camunda SaaS still requires its own API credentials; secrets never belong in this repository.
+Proof of concept only. No frontend, application login, production paging, or rule database. The Camunda engine uses H2 for its own persistence. VPS access is private through SSH. Optional Camunda SaaS connectivity remains available in the Java client.
 
 ![Incident escalation diagram](docs/incident-escalation.svg)
 
@@ -43,7 +45,8 @@ The initial scaffold was pushed before implementation began. Three separate pull
 
 1. [Process, timer decisions and JSON policy](https://github.com/luisleznd/incident-escalation/pull/1)
 2. [Three Java workers and verification](https://github.com/luisleznd/incident-escalation/pull/2)
-3. [SaaS scenarios, CI and recording workflow](https://github.com/luisleznd/incident-escalation/pull/3)
+3. [Scenarios, CI and recording workflow](https://github.com/luisleznd/incident-escalation/pull/3)
+4. [VPS Docker deployment and live demo evidence](https://github.com/luisleznd/incident-escalation/pull/4)
 
 ## Three Java workers
 
@@ -55,37 +58,40 @@ The initial scaffold was pushed before implementation began. Three separate pull
 
 One JVM registers exactly three job workers. Tasks retry three times with a five-second backoff; exhausted retries create a visible Camunda incident. JSON writes use atomic replacement and deterministic names containing the incident ID and process-instance key. A plain end event follows the report job, so a failed write cannot finish the main process.
 
-## Build and connect
+## Build and host
 
-Use JDK 21+ and Maven 3.9+. The pinned Camunda Java client is 8.10.13. Use a compatible Camunda 8 SaaS cluster (8.10 for the live demo); this project does not start a local engine.
+Use JDK 21+ and Maven 3.9+. Both the Java client and deployed Camunda engine are pinned to **8.10.13**. The engine and workers run in separate Docker containers on the VPS.
 
 ```powershell
 mvn -B verify
-Copy-Item .env.example .env
 ```
 
-Populate the four `CAMUNDA_*` values in the ignored `.env` file. This is the hosted service's machine authentication, not an application login feature. No credentials are committed. The scenario script will load `.env`; for direct Java commands, set the same names in the process environment first.
+Follow the [VPS Docker deployment guide](docs/vps-deployment.md) to upload the JAR, JSON files and `deploy/` directory. It includes resource limits, private port mappings, persistence and recovery commands. The lightweight engine integrates Zeebe and Operate with H2 secondary storage.
 
-```powershell
-# Deploy once, then keep the workers running in this terminal.
-./scripts/run-scenario.ps1 deploy
-./scripts/run-scenario.ps1 workers
+On the VPS, from `/srv/incident-escalation`:
+
+```bash
+docker compose -f deploy/compose.yaml up -d orchestration
+docker compose -f deploy/compose.yaml run --rm cli deploy
+docker compose -f deploy/compose.yaml up -d workers
 ```
 
-Run from the repository root so the JSON configuration is found. Keep the worker process running while scenarios execute. Local verification covers the official Camunda BPMN parser, timer placement, ownership preservation, deadline arithmetic, missing acknowledgement, timestamp anomalies and repeated report writes. These checks do not claim a successful SaaS execution.
+Open the SSH tunnel described in the guide, then visit [Operate](http://127.0.0.1:18088/operate). Its vendor evaluation UI uses `demo` / `demo`. Host bindings are loopback-only. No application authentication feature was added.
+
+For direct Java commands through the tunnel, copy `.env.example` to the ignored `.env`, set `CAMUNDA_MODE=self-managed`, and retain the two loopback endpoint addresses. The script loads these values for local execution. For optional SaaS connectivity, select `CAMUNDA_MODE=saas` and provide the four cluster/client values; the VPS deployment does not require them.
 
 ## Run both scenarios
 
 In a second PowerShell terminal:
 
 ```powershell
-./scripts/run-scenario.ps1 happy
-./scripts/run-scenario.ps1 breach
-# Or run both sequentially for the screen capture:
-./scripts/run-scenario.ps1 both
+./scripts/run-scenario.ps1 happy -VpsHost root@YOUR_VPS
+./scripts/run-scenario.ps1 breach -VpsHost root@YOUR_VPS
+# Or run both sequentially:
+./scripts/run-scenario.ps1 both -VpsHost root@YOUR_VPS
 ```
 
-The one script loads `.env` as data and calls the Java client's scenario driver. It starts `incident-escalation` with `incident_id`, `service`, `severity`, `reported_at` and the `demo` profile, then publishes `incident.ack` and `incident.resolved` correlated by `incident_id`. Message IDs are stable per incident/event; TTL is five minutes. Each run uses a fresh incident ID. There is no local token simulator or frontend.
+The one script invokes the Java scenario driver through SSH and Docker Compose, or loads `.env` as data for a local client. It starts `incident-escalation` with `incident_id`, `service`, `severity`, `reported_at` and the `demo` profile, then publishes `incident.ack` and `incident.resolved` correlated by `incident_id`. Message IDs are stable per incident/event; TTL is five minutes. Each run uses a fresh incident ID. There is no local token simulator or frontend.
 
 | Scenario | Acknowledgement | Resolution | Expected result |
 | --- | --- | --- | --- |
@@ -100,8 +106,8 @@ Reports are written on the worker host to `reports/<incident_id>--<process_insta
 
 Reports include service, severity, original timestamps, targets and deadlines, owners, escalation reason, notification path, `time_to_acknowledge_seconds`, `mttr_seconds`, measured target flags and the timer routes actually taken. For a single incident, `mttr_seconds` is elapsed restoration time; an average across incidents belongs in a later reporting layer.
 
-This is a proof of concept: stakeholder notification means a durable local JSON/log entry, not delivered email or a real page. The roster is static, source timestamps are trusted, and filesystem storage assumes one worker host. Production authentication, ingress validation, shared durable storage, paging integration, roster rotation and operational recovery are intentionally outside this build. Camunda SaaS API authentication remains required by the hosted service.
+This is a proof of concept: stakeholder notification means a durable local JSON/log entry, not delivered email or a real page. The roster is static, source timestamps are trusted, and filesystem storage assumes one worker host. Production authentication, ingress validation, shared durable storage, paging integration, roster rotation and operational recovery are intentionally outside this build. The optional SaaS mode still requires Camunda's API credentials.
 
 ## Inspect the diagram and record
 
-Open `src/main/resources/incident-escalation.bpmn` in Camunda Modeler to inspect it. In SaaS Operate, select the instance key printed by the runner and watch the actual waits and completed branches. The [recording guide](docs/demo-recording.md) fits both cases into 90 seconds and identifies what evidence must be visible. The clip should be published as a GitHub Release asset and linked above once it exists.
+Open `src/main/resources/incident-escalation.bpmn` in Camunda Modeler to inspect it. In Operate, select the instance key printed by the runner and watch the actual waits and completed branches. The [recording guide](docs/demo-recording.md) fits both cases into 90 seconds and identifies what evidence must be visible. The [release](https://github.com/luisleznd/incident-escalation/releases/tag/v0.1.0) contains the 90-second clip. The actual [happy report](docs/evidence/happy-report.json), [breach report](docs/evidence/breach-report.json) and [notification](docs/evidence/stakeholder-notification.json) are included for review.

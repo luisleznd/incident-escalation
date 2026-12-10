@@ -19,6 +19,8 @@ jobs:
         run: mvn -B verify
       - name: Check executable JAR entry point
         run: java -jar target/incident-escalation-0.1.0-SNAPSHOT.jar --help
+      - name: Validate private VPS Compose configuration
+        run: docker compose -f deploy/compose.yaml config -q
       - name: Parse scenario script
         shell: pwsh
         run: |
