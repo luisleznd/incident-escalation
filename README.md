@@ -2,7 +2,9 @@
 
 Camunda 8 **SaaS** proof of concept. One executable BPMN file, three Java job workers, a JSON rule table, a static on-call roster and repeatable happy/breach scenarios. Process ID and name: `incident-escalation`. No Camunda 7 engine or external-task API.
 
-This repository is public from its first commit. The implementation is being delivered through separate process, worker, and scenario branches with merge commits.
+**Demo evidence:** [90-second capture plan and current status](docs/demo-recording.md). The live SaaS run and clip are pending account/cluster setup; no simulated recording is presented as engine execution.
+
+This repository is public from its first commit. The implementation is delivered through separate process, worker, and scenario branches with merge commits.
 
 Proof of concept only. No frontend, application login, production paging, or database. Camunda SaaS still requires its own API credentials; secrets never belong in this repository.
 
@@ -37,7 +39,11 @@ These are explicit example targets for this proof of concept, not a claim about 
 
 ## Delivery
 
-The implementation is published in separate process, worker and scenario branches, each merged with a real merge commit. The initial scaffold was pushed before implementation began.
+The initial scaffold was pushed before implementation began. Three separate pull requests preserve real merge commits:
+
+1. [Process, timer decisions and JSON policy](https://github.com/luisleznd/incident-escalation/pull/1)
+2. [Three Java workers and verification](https://github.com/luisleznd/incident-escalation/pull/2)
+3. [SaaS scenarios, CI and recording workflow](https://github.com/luisleznd/incident-escalation/pull/3)
 
 ## Three Java workers
 
@@ -61,10 +67,41 @@ Copy-Item .env.example .env
 Populate the four `CAMUNDA_*` values in the ignored `.env` file. This is the hosted service's machine authentication, not an application login feature. No credentials are committed. The scenario script will load `.env`; for direct Java commands, set the same names in the process environment first.
 
 ```powershell
-java -jar target/incident-escalation-0.1.0-SNAPSHOT.jar deploy
-java -jar target/incident-escalation-0.1.0-SNAPSHOT.jar workers
+# Deploy once, then keep the workers running in this terminal.
+./scripts/run-scenario.ps1 deploy
+./scripts/run-scenario.ps1 workers
 ```
 
 Run from the repository root so the JSON configuration is found. Keep the worker process running while scenarios execute. Local verification covers the official Camunda BPMN parser, timer placement, ownership preservation, deadline arithmetic, missing acknowledgement, timestamp anomalies and repeated report writes. These checks do not claim a successful SaaS execution.
 
-Live SaaS deployment and the 90-second Operate recording require a configured Camunda SaaS cluster.
+## Run both scenarios
+
+In a second PowerShell terminal:
+
+```powershell
+./scripts/run-scenario.ps1 happy
+./scripts/run-scenario.ps1 breach
+# Or run both sequentially for the screen capture:
+./scripts/run-scenario.ps1 both
+```
+
+The one script loads `.env` as data and calls the Java client's scenario driver. It starts `incident-escalation` with `incident_id`, `service`, `severity`, `reported_at` and the `demo` profile, then publishes `incident.ack` and `incident.resolved` correlated by `incident_id`. Message IDs are stable per incident/event; TTL is five minutes. Each run uses a fresh incident ID. There is no local token simulator or frontend.
+
+| Scenario | Acknowledgement | Resolution | Expected result |
+| --- | --- | --- | --- |
+| happy | ~5s after alert | ~14s after alert | One owner, no timer branches, both targets met |
+| breach | ~18s after alert | ~40s after alert | L1 + L2, both timer branches, stakeholder artifact, both targets missed |
+
+The runner prints the process-instance key for Operate, waits for the report, checks owners, both timer flags and measured targets, then prints `PASS`. If client/engine latency changes the expected outcome, it fails instead of silently reporting success. Real timers are allowed to fire; no engine time manipulation is used. One incident's metrics use its actual event timestamps, so small timing differences are expected.
+
+## JSON outputs
+
+Reports are written on the worker host to `reports/<incident_id>--<process_instance_key>.json`, and stakeholder notifications to its `notifications/` subdirectory. `runtime/latest-happy.json` and `runtime/latest-breach.json` point to the most recent successful scenario reports. Runtime files are ignored by Git.
+
+Reports include service, severity, original timestamps, targets and deadlines, owners, escalation reason, notification path, `time_to_acknowledge_seconds`, `mttr_seconds`, measured target flags and the timer routes actually taken. For a single incident, `mttr_seconds` is elapsed restoration time; an average across incidents belongs in a later reporting layer.
+
+This is a proof of concept: stakeholder notification means a durable local JSON/log entry, not delivered email or a real page. The roster is static, source timestamps are trusted, and filesystem storage assumes one worker host. Production authentication, ingress validation, shared durable storage, paging integration, roster rotation and operational recovery are intentionally outside this build. Camunda SaaS API authentication remains required by the hosted service.
+
+## Inspect the diagram and record
+
+Open `src/main/resources/incident-escalation.bpmn` in Camunda Modeler to inspect it. In SaaS Operate, select the instance key printed by the runner and watch the actual waits and completed branches. The [recording guide](docs/demo-recording.md) fits both cases into 90 seconds and identifies what evidence must be visible. The clip should be published as a GitHub Release asset and linked above once it exists.
