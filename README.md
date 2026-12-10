@@ -8,7 +8,7 @@ Camunda 8 **Self-Managed, hosted on a VPS with Docker Compose**, proof of concep
 
 This repository is public from its first commit. The implementation is delivered through separate process, worker, and scenario branches with merge commits.
 
-Proof of concept only. No frontend, application login, production paging, or rule database. The Camunda engine uses H2 for its own persistence. VPS access is private through SSH. Optional Camunda SaaS connectivity remains available in the Java client.
+Proof of concept only. No frontend, application login, production paging, or rule database. The Camunda engine uses H2 for its own persistence. Camunda and the workers are installed on the VPS, with private access through SSH.
 
 ![Incident escalation diagram](docs/incident-escalation.svg)
 
@@ -41,7 +41,7 @@ These are explicit example targets for this proof of concept, not a claim about 
 
 ## Delivery
 
-The initial scaffold was pushed before implementation began. Three separate pull requests preserve real merge commits:
+The initial scaffold was pushed before implementation began. The implementation pull requests preserve real merge commits:
 
 1. [Process, timer decisions and JSON policy](https://github.com/luisleznd/incident-escalation/pull/1)
 2. [Three Java workers and verification](https://github.com/luisleznd/incident-escalation/pull/2)
@@ -78,7 +78,7 @@ docker compose -f deploy/compose.yaml up -d workers
 
 Open the SSH tunnel described in the guide, then visit [Operate](http://127.0.0.1:18088/operate). Its vendor evaluation UI uses `demo` / `demo`. Host bindings are loopback-only. No application authentication feature was added.
 
-For direct Java commands through the tunnel, copy `.env.example` to the ignored `.env`, set `CAMUNDA_MODE=self-managed`, and retain the two loopback endpoint addresses. The script loads these values for local execution. For optional SaaS connectivity, select `CAMUNDA_MODE=saas` and provide the four cluster/client values; the VPS deployment does not require them.
+For direct Java commands through the tunnel, copy `.env.example` to the ignored `.env` and retain its self-managed mode and two loopback endpoint addresses. The script loads these values for local execution. The normal VPS commands use SSH and Docker Compose directly.
 
 ## Run both scenarios
 
@@ -106,7 +106,7 @@ Reports are written on the worker host to `reports/<incident_id>--<process_insta
 
 Reports include service, severity, original timestamps, targets and deadlines, owners, escalation reason, notification path, `time_to_acknowledge_seconds`, `mttr_seconds`, measured target flags and the timer routes actually taken. For a single incident, `mttr_seconds` is elapsed restoration time; an average across incidents belongs in a later reporting layer.
 
-This is a proof of concept: stakeholder notification means a durable local JSON/log entry, not delivered email or a real page. The roster is static, source timestamps are trusted, and filesystem storage assumes one worker host. Production authentication, ingress validation, shared durable storage, paging integration, roster rotation and operational recovery are intentionally outside this build. The optional SaaS mode still requires Camunda's API credentials.
+This is a proof of concept: stakeholder notification means a durable local JSON/log entry, not delivered email or a real page. The roster is static, source timestamps are trusted, and filesystem storage assumes one worker host. Production authentication, ingress validation, shared durable storage, paging integration, roster rotation and operational recovery are intentionally outside this build.
 
 ## Inspect the diagram and record
 

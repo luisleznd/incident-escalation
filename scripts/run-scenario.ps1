@@ -42,8 +42,8 @@ try {
     }
     $jar = Join-Path $projectRoot 'target/incident-escalation-0.1.0-SNAPSHOT.jar'
     if (-not (Test-Path -LiteralPath $jar)) { throw 'Build first with mvn -B verify (JDK 21+, Maven 3.9+).' }
-    $requiredKeys = if ($env:CAMUNDA_MODE -eq 'self-managed') { @('CAMUNDA_REST_ADDRESS', 'CAMUNDA_GRPC_ADDRESS') }
-                    else { @('CAMUNDA_CLUSTER_ID', 'CAMUNDA_CLUSTER_REGION', 'CAMUNDA_CLIENT_ID', 'CAMUNDA_CLIENT_SECRET') }
+    $requiredKeys = if ($env:CAMUNDA_MODE -eq 'saas') { @('CAMUNDA_CLUSTER_ID', 'CAMUNDA_CLUSTER_REGION', 'CAMUNDA_CLIENT_ID', 'CAMUNDA_CLIENT_SECRET') }
+                    else { @('CAMUNDA_REST_ADDRESS', 'CAMUNDA_GRPC_ADDRESS') }
     foreach ($key in $requiredKeys) {
         if (-not [Environment]::GetEnvironmentVariable($key, 'Process')) { throw "Set $key in your local .env file." }
     }

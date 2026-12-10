@@ -1,6 +1,6 @@
 # Camunda 8 on a private VPS with Docker Compose
 
-This is a non-production Camunda **8.10.13 Self-Managed** deployment. SaaS provisioning was unavailable for this personal project, so the deployment moved to a user-owned VPS. It runs the real Zeebe engine and Operate, with three Java workers in a separate container. Camunda 7 is not used.
+This is a non-production Camunda **8.10.13 Self-Managed** deployment installed on a user-owned VPS with Docker Compose. It runs the real Zeebe engine and Operate, with three Java workers in a separate container. Camunda 7 is not used.
 
 The configuration is derived from Camunda's [lightweight Docker Compose distribution](https://docs.camunda.io/docs/self-managed/quickstart/developer-quickstart/docker-compose/). H2 stores engine query data internally; incident rules and the roster are still JSON files. Connectors, Optimize, Keycloak and a separate Elasticsearch service are unnecessary for this process.
 
@@ -54,7 +54,7 @@ Or run directly on the VPS:
 docker compose -f deploy/compose.yaml run --rm cli scenario both
 ```
 
-The runner and workers share the report mounts on the VPS. This matters: a runner on a different machine would otherwise wait on the wrong local filesystem. Messages and timers run in the real VPS engine. The Java client also retains optional SaaS support through `CAMUNDA_MODE=saas`; Compose explicitly selects `self-managed`.
+The runner and workers share the report mounts on the VPS. This matters: a runner on a different machine would otherwise wait on the wrong local filesystem. Messages and timers run in the real VPS engine. The Java client and example configuration default to `self-managed`, which Compose also selects explicitly.
 
 ## Operate and recover
 
